@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI News & Health Hub (SambaNova Edition)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': '#4F46E5', // Indigo
+                        'secondary': '#7C3AED', // Violet (SambaNova vibe)
+                        'accent': '#F59E0B', // Amber
+                        'bg-main': '#F3F4F6',
+                        'card-bg': '#FFFFFF',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        .article-card { transition: all 0.3s ease; cursor: pointer; }
+        .article-card:hover { transform: translateY(-4px); box-shadow: 0 10px 20px -5px rgba(0,0,0,0.1); }
+        .video-container { position: relative; width: 100%; padding-bottom: 56.25%; }
+        .video-container iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border-radius: 0.75rem; }
+        #chat-window { height: 400px; overflow-y: auto; display: flex; flex-direction: column; }
+        .message-user { background-color: #E0E7FF; align-self: flex-end; }
+        .message-ai { background-color: #F3E8FF; align-self: flex-start; }
+        #chat-window::-webkit-scrollbar { width: 8px; }
+        #chat-window::-webkit-scrollbar-track { background: #f1f1f1; }
+        #chat-window::-webkit-scrollbar-thumb { background: #c7c7c7; border-radius: 4px; }
+    </style>
+</head>
+<body class="bg-bg-main font-sans text-gray-800">
+
+    <header class="bg-card-bg shadow-lg sticky top-0 z-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-primary">
+                <a href="#">AI News & Health Hub</a>
+            </h1>
+            <nav class="hidden md:flex space-x-6">
+                <a href="#ai-chat" class="text-gray-600 hover:text-secondary font-medium p-2 rounded-lg hover:bg-gray-100">SambaNova Chat</a>
+                <a href="#health" class="text-gray-600 hover:text-accent font-medium p-2 rounded-lg hover:bg-gray-100">Health Videos</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+        
+        <div id="loading-indicator" class="hidden fixed top-0 left-0 right-0 p-3 text-center bg-secondary text-white font-semibold z-50 shadow-xl">
+            Processing Request via SambaNova Cloud...
+        </div>
+
+        <section id="ai-news" class="mb-12">
+            <h2 class="text-3xl font-bold text-gray-900 mb-6 border-b-2 border-primary/50 pb-2">
+                <span class="text-secondary mr-2">&#9889;</span>Featured AI Analysis (Powered by Llama 3.1)
+            </h2>
+            <div id="featured-article" class="bg-card-bg rounded-xl shadow-2xl p-6 lg:p-10 border-l-4 border-secondary">
+                <p class="text-center text-gray-500">Generating latest tech summary...</p>
+            </div>
+        </section>
+
+        <div class="lg:flex lg:space-x-8">
+            
+            <div class="lg:w-8/12">
+                <div id="articles" class="mb-10">
+                    <h2 class="text-2xl font-bold text-gray-900 mb-6 border-b pb-2">Top Stories</h2>
+                    <div id="article-grid" class="grid md:grid-cols-2 gap-8">
+                        <p class="text-center text-gray-500 col-span-2" id="news-status">Fetching stories...</p>
+                    </div>
+                </div>
+
+                <div id="resend-api-sender" class="bg-white p-6 rounded-xl shadow-lg border-t-4 border-primary">
+                    <h3 class="text-xl font-bold text-primary mb-4 border-b pb-2">Resend Email Sender (Secure Serverless Integration)</h3>
+                    <div class="p-3 mb-4 bg-red-100 text-red-700 rounded-lg text-sm font-medium border border-red-300">
+                        <span class="font-bold">IMPORTANT:</span> This form sends data to a secure `/api/send-email` endpoint. You must **deploy the serverless function** and set your **RESEND_API_KEY** environment variable for this to work.
+                    </div>
+                    <form id="resend-form" class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <input type="email" id="to-email" name="to_email" required placeholder="To: Recipient Email" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                            <input type="email" id="from-email" name="from_email" required placeholder="From: Verified Resend Email" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                        </div>
+                        <input type="text" id="subject" name="subject" required placeholder="Subject" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                        <textarea id="body-content" name="message" rows="3" required placeholder="Message body..." class="w-full px-3 py-2 border border-gray-300 rounded-lg"></textarea>
+                        <button type="submit" id="resend-button" class="w-full bg-secondary text-white font-semibold py-3 rounded-lg shadow-md hover:bg-violet-700 transition disabled:bg-gray-400">Send Email via Server</button>
+                        <div id="resend-status" class="hidden p-3 rounded-lg text-sm text-center font-medium"></div>
+                    </form>
+                </div>
+            </div>
+
+            <aside class="lg:w-4/12 mt-10 lg:mt-0">
+                <div id="ai-chat" class="bg-white rounded-xl shadow-2xl border-t-4 border-secondary sticky top-20">
+                    <div class="p-4 border-b bg-gray-50 rounded-t-xl">
+                        <h3 class="text-xl font-bold text-secondary">SambaNova Assistant</h3>
+                        <p class="text-xs text-gray-500">Running Meta-Llama-3.1-70B-Instruct</p>
+                    </div>
+                    <div id="chat-window" class="p-4 space-y-3">
+                        <div class="message-ai p-3 rounded-xl max-w-[85%] text-sm">Hello! I'm powered by SambaNova. Ask me anything.</div>
+                    </div>
+                    <form id="chat-form" class="p-4 border-t flex space-x-2">
+                        <input type="text" id="chat-input" placeholder="Type your message..." required class="flex-grow px-3 py-2 border border-gray-300 rounded-lg focus:ring-secondary focus:border-secondary">
+                        <button type="submit" class="bg-secondary text-white p-3 rounded-lg hover:bg-violet-700 transition disabled:bg-gray-400">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                        </button>
+                    </form>
+                </div>
+            </aside>
+        </div>
+
+        <section id="health" class="mt-16">
+            <h2 class="text-3xl font-bold text-gray-900 mb-6 border-b-2 border-accent/50 pb-2">
+                <span class="text-accent mr-2">&#10084;</span>Health & Wellness Videos
+            </h2>
+            <div id="yoga-videos-grid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-gray-900 py-8 mt-10">
+        <div class="max-w-7xl mx-auto px-4 text-center text-gray-400">
+            <p>&copy; <span id="current-year"></span> AI News & Health Hub.</p>
+        </div>
+    </footer>
+
+    <script>
+        document.getElementById('current-year').textContent = new Date().getFullYear();
+
+        // --- SambaNova API Configuration ---
+        const SAMBANOVA_API_KEY = "6b85482b-a8f9-4dc1-a96f-3f3972d19530"; 
+        const SAMBANOVA_API_URL = "https://api.sambanova.ai/v1/chat/completions"; 
+        const SAMBANOVA_MODEL = "Meta-Llama-3.1-70B-Instruct"; 
+
+        const loadingIndicator = document.getElementById('loading-indicator');
+        const featuredArticleContainer = document.getElementById('featured-article');
+        const chatWindow = document.getElementById('chat-window');
+        const chatForm = document.getElementById('chat-form');
+        const chatInput = document.getElementById('chat-input');
+        const resendForm = document.getElementById('resend-form');
+        const resendButton = document.getElementById('resend-button');
+        const resendStatus = document.getElementById('resend-status');
+        
+        let chatHistory = [];
+
+        async function callSambaNova(messages, temperature = 0.7) {
+            loadingIndicator.classList.remove('hidden');
+            
+            const payload = {
+                model: SAMBANOVA_MODEL,
+                messages: messages,
+                temperature: temperature,
+                top_p: 0.1
+            };
+
+            try {
+                const response = await fetch(SAMBANOVA_API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${SAMBANOVA_API_KEY}`
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error?.message || `HTTP ${response.status}`);
+                }
+
+                const data = await response.json();
+                return data.choices[0].message.content;
+
+            } catch (error) {
+                console.error("SambaNova API Error:", error);
+                return `Error: ${error.message}. Please check your API key or connection.`;
+            } finally {
+                loadingIndicator.classList.add('hidden');
+            }
+        }
+
+        async function renderFeaturedArticle() {
+            const prompt = [
+                { role: "system", content: "You are a senior tech journalist. Write a concise, exciting 150-word summary of a major recent trend in Artificial Intelligence." },
+                { role: "user", content: "Write the featured news summary for today." }
+            ];
+
+            const articleText = await callSambaNova(prompt, 0.5);
+            const formattedText = articleText.replace(/\n/g, '<br>');
+
+            featuredArticleContainer.innerHTML = `
+                <h3 class="text-3xl font-bold text-gray-900 mb-4">AI Trend Analysis</h3>
+                <div class="text-lg text-gray-700 leading-relaxed">${formattedText}</div>
+                <div class="mt-4 pt-4 border-t border-gray-100 text-xs text-gray-400">
+                    Generated by SambaNova Cloud (${SAMBANOVA_MODEL})
+                </div>
+            `;
+        }
+        
+        function appendMessage(sender, text) {
+            const div = document.createElement('div');
+            div.className = `p-3 rounded-xl max-w-[85%] text-sm shadow-md ${sender === 'user' ? 'message-user' : 'message-ai'}`;
+            div.innerHTML = text.replace(/\n/g, '<br>');
+            chatWindow.appendChild(div);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+        }
+
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const userMsg = chatInput.value.trim();
+            if (!userMsg) return;
+
+            appendMessage('user', userMsg);
+            chatInput.value = '';
+            chatHistory.push({ role: "user", content: userMsg });
+
+            const thinkingDiv = document.createElement('div');
+            thinkingDiv.className = 'message-ai p-3 rounded-xl max-w-[85%] text-sm italic text-gray-500';
+            thinkingDiv.textContent = 'Thinking...';
+            chatWindow.appendChild(thinkingDiv);
+            chatWindow.scrollTop = chatWindow.scrollHeight;
+
+            const messagesPayload = [
+                { role: "system", content: "You are a helpful, friendly AI assistant for a Health & Tech website. Keep answers concise." },
+                ...chatHistory.slice(-10) 
+            ];
+
+            const aiResponse = await callSambaNova(messagesPayload);
+
+            thinkingDiv.remove();
+            appendMessage('ai', aiResponse);
+            chatHistory.push({ role: "assistant", content: aiResponse });
+        });
+
+        // --- Resend Form Handler (Client-Side) ---
+        resendForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            resendButton.disabled = true;
+            
+            resendStatus.textContent = 'Sending request to server...';
+            resendStatus.className = 'p-3 rounded-lg text-sm text-center font-medium bg-yellow-100 text-yellow-800';
+            resendStatus.classList.remove('hidden');
+
+            const formData = {
+                to: e.target.elements.to_email.value,
+                from: e.target.elements.from_email.value,
+                subject: e.target.elements.subject.value,
+                text: e.target.elements.message.value, 
+            };
+
+            try {
+                // This calls your deployed api/send-email.js function
+                const response = await fetch('/api/send-email', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(formData)
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    resendStatus.textContent = 'Success! Email request sent to the server.';
+                    resendStatus.className = 'p-3 rounded-lg text-sm text-center font-medium bg-green-100 text-green-800';
+                    resendForm.reset(); 
+                } else {
+                    throw new Error(result.message || 'Server responded with an error.');
+                }
+            } catch (error) {
+                console.error('Email sending failed:', error);
+                resendStatus.textContent = `ERROR: Failed to send. Check server function status. Details: ${error.message}`;
+                resendStatus.className = 'p-3 rounded-lg text-sm text-center font-medium bg-red-100 text-red-800';
+            } finally {
+                resendButton.disabled = false;
+                setTimeout(() => resendStatus.classList.add('hidden'), 8000);
+            }
+        });
+        
+        // --- Dummy Content Initialization ---
+        const yogaVideoData = [
+            { title: "Morning Yoga for Beginners (10 min)", id: "C2RAjUEAoLI", description: "A gentle sequence to start your day." },
+            { title: "Deep Stretch for Lower Back Pain", id: "XeXz8fIZDCE", description: "Targeted stretches to release tension." },
+            { title: "Bedtime Yin Yoga for Sleep", id: "z3UA96-84MU", description: "Calming poses for deep rest." }
+        ];
+
+        const yogaGrid = document.getElementById('yoga-videos-grid');
+        yogaVideoData.forEach(video => {
+            yogaGrid.innerHTML += `
+                <div class="bg-card-bg rounded-xl shadow-lg overflow-hidden border border-gray-100">
+                    <div class="video-container">
+                        <iframe src="https://www.youtube.com/embed/${video.id}" title="${video.title}" frameborder="0" allowfullscreen></iframe>
+                    </div>
+                    <div class="p-4">
+                        <h4 class="text-lg font-bold text-accent mb-2">${video.title}</h4>
+                        <p class="text-sm text-gray-600">${video.description}</p>
+                    </div>
+                </div>`;
+        });
+        
+        const mockArticles = [
+            { title: "Llama 3.1 405B Released", category: "AI & ML", summary: "The new open-source frontier model sets benchmarks in reasoning.", image: "https://placehold.co/600x400/7C3AED/FFFFFF?text=Llama+3.1" },
+            { title: "Quantum Computing Milestone", category: "Hardware", summary: "Researchers achieve fault-tolerant qubits at room temperature.", image: "https://placehold.co/600x400/10B981/FFFFFF?text=Quantum" }
+        ];
+
+        const newsGrid = document.getElementById('article-grid');
+        newsGrid.innerHTML = '';
+        mockArticles.forEach(article => {
+            newsGrid.innerHTML += `
+                <article class="article-card bg-card-bg rounded-xl shadow-md overflow-hidden border border-gray-100">
+                    <img src="${article.image}" class="w-full h-48 object-cover">
+                    <div class="p-6">
+                        <div class="flex justify-between text-sm text-gray-500 mb-2">
+                            <span class="text-primary font-bold">${article.category}</span>
+                            <span>Latest</span>
+                        </div>
+                        <h4 class="text-xl font-bold mb-3">${article.title}</h4>
+                        <p class="text-gray-600">${article.summary}</p>
+                    </div>
+                </article>`;
+        });
+
+        renderFeaturedArticle();
+
+    </script>
+</body>
+</html>
